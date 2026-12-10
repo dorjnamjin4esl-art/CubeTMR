@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="mn" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>CubeTMR — WCA Speedcubing Timer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ================= THEMES ================= */
+    :root, [data-theme="dark"] {
+      --bg: #0b0f19;
+      --surface: #131b2e;
+      --surface-hover: #1b2540;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --holding: #ef4444;
+      --ready: #22c55e;
+      --warn: #f59e0b;
+      --zone-bg: rgba(255, 255, 255, 0.02);
+      --zone-border: rgba(255, 255, 255, 0.1);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="light"] {
+      --bg: #f3f5f9;
+      --surface: #ffffff;
+      --surface-hover: #e2e8f0;
+      --border: rgba(15, 23, 42, 0.1);
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --holding: #dc2626;
+      --ready: #16a34a;
+      --warn: #d97706;
+      --zone-bg: rgba(15, 23, 42, 0.02);
+      --zone-border: rgba(15, 23, 42, 0.14);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    [data-theme="minimal"] {
+      --bg: #000000;
+      --surface: #0a0a0a;
+      --surface-hover: #171717;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #ffffff;
+      --text-muted: #52525b;
+      --accent: #ffffff;
+      --accent-soft: rgba(255, 255, 255, 0.08);
+      --holding: #ef4444;
+      --ready: #22c55e;
+      --warn: #f59e0b;
+      --zone-bg: transparent;
+      --zone-border: rgba(255, 255, 255, 0.07);
+      --shadow: none;
+    }
+
+    /* ================= RESET & MOBILE GUARD ================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      gap: 12px;
+      position: relative;
+    }
+
+    /* ================= FOCUS MODE ================= */
+    .ui-fade {
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    body.focus-mode .ui-fade {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: scale(0.985);
+    }
+
+    /* ================= HEADER ================= */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    select, button {
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    select:hover, button:hover {
+      background: var(--surface-hover);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .sync-dot.online { background: var(--ready); box-shadow: 0 0 8px var(--ready); }
+
+    /* ================= SCRAMBLE BAR ================= */
+    .scramble-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .scramble-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(0.92rem, 2.2vw, 1.3rem);
+      font-weight: 600;
+      line-height: 1.45;
+      text-align: center;
+      flex: 1;
+      letter-spacing: 0.02em;
+      word-break: break-word;
+      user-select: text;
+    }
+
+    .scramble-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* ================= MAIN WORKSPACE ================= */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 14px;
+    }
+
+    /* ================= SIDEBAR (STATS & HISTORY) ================= */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .stat-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .history-panel {
+      flex: 1;
+      min-height: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .history-header {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .solve-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .solve-row:hover {
+      background: var(--surface-hover);
+    }
+
+    .solve-idx {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      width: 34px;
+    }
+
+    .solve-time {
+      font-weight: 700;
+      flex: 1;
+    }
+
+    .solve-badges {
+      display: flex;
+      gap: 4px;
+    }
+
+    .badge-mini {
+      font-size: 0.68rem;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .badge-p2 { background: rgba(245, 158, 11, 0.2); color: var(--warn); }
+    .badge-dnf { background: rgba(239, 68, 68, 0.2); color: var(--holding); }
+
+    /* ================= TIMER TOUCH ZONE ================= */
+    .timer-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-height: 0;
+    }
+
+    .timer-zone {
+      width: min(82vw, 420px);
+      height: min(82vw, 420px);
+      max-height: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: var(--zone-bg);
+      border: 2px dashed var(--zone-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      position: relative;
+      /* Гар утасны хүрэлт болон сонголтоос хамгаалах */
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .timer-zone.state-holding {
+      border-style: solid;
+      border-color: var(--holding);
+      background: rgba(239, 68, 68, 0.08);
+      box-shadow: 0 0 40px rgba(239, 68, 68, 0.2);
+      transform: scale(0.98);
+    }
+
+    .timer-zone.state-ready {
+      border-style: solid;
+      border-color: var(--ready);
+      background: rgba(34, 197, 94, 0.1);
+      box-shadow: 0 0 45px rgba(34, 197, 94, 0.25);
+      transform: scale(1.01);
+    }
+
+    .timer-zone.state-running {
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .timer-zone.state-inspecting {
+      border-style: solid;
+      border-color: var(--warn);
+    }
+
+    .timer-display {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(3.4rem, 11vw, 5.8rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      transition: color 0.12s ease;
+    }
+
+    .state-holding .timer-display { color: var(--holding); }
+    .state-ready .timer-display { color: var(--ready); }
+    .state-inspecting .timer-display { color: var(--warn); }
+
+    .timer-status {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 0 24px;
+      letter-spacing: 0.02em;
+    }
+
+    .quick-penalties {
+      position: absolute;
+      bottom: 18px;
+      display: flex;
+      gap: 8px;
+      z-index: 5;
+    }
+
+    .quick-penalties button {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+    }
+
+    .quick-penalties button.active {
+      background: var(--accent);
+      color: #0b0f19;
+      border-color: transparent;
+    }
+
+    /* ================= MOBILE BOTTOM BAR ================= */
+    .mobile-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+    }
+
+    /* ================= MODALS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-head h3 { font-size: 1.05rem; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .field label {
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .field small {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    input[type="text"], input[type="email"], input[type="password"], input[type="number"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ================= RESPONSIVE ================= */
+    @media (max-width: 820px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        display: none;
+      }
+      .sidebar.mobile-open {
+        display: flex;
+        position: fixed;
+        inset: 0;
+        background: var(--bg);
+        z-index: 90;
+        padding: 16px;
+      }
+      .mobile-bar {
+        display: flex;
+      }
+      .timer-zone {
+        width: min(76vw, 340px);
+        height: min(76vw, 340px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- HEADER -->
+    <header class="ui-fade">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <span>CubeTMR</span>
+      </div>
+
+      <div class="controls-group">
+        <select id="puzzleSelect" aria-label="Төрөл сонгох">
+          <option value="333">3x3x3</option>
+          <option value="222">2x2x2</option>
+          <option value="444">4x4x4</option>
+          <option value="555">5x5x5</option>
+          <option value="666">6x6x6</option>
+          <option value="777">7x7x7</option>
+          <option value="333oh">3x3 OH</option>
+          <option value="333bld">3x3 BLD</option>
+          <option value="pyram">Pyraminx</option>
+          <option value="minx">Megaminx</option>
+          <option value="skewb">Skewb</option>
+          <option value="sq1">Square-1</option>
+          <option value="clock">Clock</option>
+        </select>
+
+        <select id="sessionSelect" aria-label="Session сонгох"></select>
+        <button id="newSessionBtn" class="btn-icon" title="Шинэ Session">+ Session</button>
+        <button id="settingsBtn" class="btn-icon" title="Тохиргоо">⚙️</button>
+
+        <button id="authBtn" class="sync-pill">
+          <span id="syncDot" class="sync-dot"></span>
+          <span id="authLabel">Нэвтрэх</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- SCRAMBLE -->
+    <div class="scramble-bar ui-fade">
+      <div id="scrambleDisplay" class="scramble-text">Уншиж байна...</div>
+      <div class="scramble-actions">
+        <button id="copyScrambleBtn" class="btn-icon" title="Холилт хуулах">📋</button>
+        <button id="nextScrambleBtn" class="btn-icon" title="Шинэ холилт">↻</button>
+      </div>
+    </div>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+      <!-- SIDEBAR -->
+      <aside id="sidebarPanel" class="sidebar ui-fade">
+        <div id="mobileCloseBar" style="display:none; justify-content:space-between; align-items:center;">
+          <strong>Статистик & Түүх</strong>
+          <button id="closeMobileSidebarBtn">Хаах ✕</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Best Single</div>
+            <div id="statBest" class="stat-val">-</div>
+            <div id="statCount" class="stat-sub">0 solves</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Mean</div>
+            <div id="statMean" class="stat-val">-</div>
+            <div class="stat-sub">Session</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Ao5</div>
+            <div id="statAo5" class="stat-val">-</div>
+            <div id="statBestAo5" class="stat-sub">Best: -</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Ao12</div>
+            <div id="statAo12" class="stat-val">-</div>
+            <div id="statBestAo12" class="stat-sub">Best: -</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Ao50</div>
+            <div id="statAo50" class="stat-val">-</div>
+            <div id="statBestAo50" class="stat-sub">Best: -</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Ao100</div>
+            <div id="statAo100" class="stat-val">-</div>
+            <div id="statBestAo100" class="stat-sub">Best: -</div>
+          </div>
+        </div>
+
+        <div class="history-panel">
+          <div class="history-header">
+            <span>ТҮҮХ</span>
+            <button id="clearSessionBtn" style="padding:3px 8px; font-size:0.72rem;">Цэвэрлэх</button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </aside>
+
+      <!-- CENTER TIMER ZONE -->
+      <section class="timer-stage">
+        <div id="timerZone" class="timer-zone" role="button" tabindex="0" aria-label="Таймер удирдах бүс">
+          <div id="timerDisplay" class="timer-display">0.00</div>
+          <div id="timerStatus" class="timer-status">Тойрог эсвэл Spacebar дарж барина уу</div>
+        </div>
+
+        <div id="quickPenalties" class="quick-penalties ui-fade" style="display:none;">
+          <button id="quickP2Btn">+2</button>
+          <button id="quickDnfBtn">DNF</button>
+          <button id="quickDelBtn">Устгах</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- MOBILE BOTTOM SUMMARY -->
+    <div class="mobile-bar ui-fade">
+      <div>Best: <strong id="mobBest">-</strong></div>
+      <div>Ao5: <strong id="mobAo5">-</strong></div>
+      <div>Ao12: <strong id="mobAo12">-</strong></div>
+      <button id="openMobileStatsBtn" class="btn-accent" style="padding:5px 10px;">Түүх (<span id="mobCount">0</span>)</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Тохиргоо</h3>
+        <button class="close-modal" data-target="settingsModal">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="themeSelect">Өнгөний загвар (Theme)</label>
+        <select id="themeSelect">
+          <option value="dark">Dark (Шөнийн горим)</option>
+          <option value="light">Light (Цэлмэг цагаан)</option>
+          <option value="minimal">Ultra-Minimalist (OLED Хар)</option>
+        </select>
+      </div>
+
+      <div class="field-row">
+        <div>
+          <label for="inspectionToggle">WCA Inspection (Хянах хугацаа)</label><br />
+          <small>8с, 12с дээр дохио өгч 15с+ үед +2/DNF тооцно</small>
+        </div>
+        <input id="inspectionToggle" type="checkbox" style="width:20px; height:20px;" />
+      </div>
+
+      <div class="field">
+        <label for="inspectionSec">Inspection хугацаа (сек)</label>
+        <input id="inspectionSec" type="number" min="5" max="60" value="15" />
+      </div>
+
+      <div class="field">
+        <label for="holdDelay">Stackmat барих хугацаа (мс)</label>
+        <small>0мс = шууд ажиллана, 300мс = WCA Stackmat мэдрэмж</small>
+        <input id="holdDelay" type="number" min="0" max="1000" step="50" value="300" />
+      </div>
+
+      <div class="field">
+        <label for="decimalSelect">Нарийвчлал</label>
+        <select id="decimalSelect">
+          <option value="2">2 орон (WCA стандарт: 11.42)</option>
+          <option value="3">3 орон (Миллисекунд: 11.428)</option>
+        </select>
+      </div>
+
+      <div class="field-row">
+        <div>
+          <label for="soundToggle">Inspection дуут дохио (8с / 12с)</label>
+        </div>
+        <input id="soundToggle" type="checkbox" checked style="width:20px; height:20px;" />
+      </div>
+
+      <div class="divider"></div>
+      <div class="field-row">
+        <button id="renameSessionBtn" style="flex:1;">Session нэр солих</button>
+        <button id="deleteSessionBtn" style="flex:1; color:var(--holding);">Session устгах</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOLVE DETAIL MODAL -->
+  <div id="solveModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="solveModalTitle">Эвлүүлэлт</h3>
+        <button class="close-modal" data-target="solveModal">✕</button>
+      </div>
+      <div id="solveModalTime" style="font-family:'JetBrains Mono',monospace; font-size:2.2rem; font-weight:800; text-align:center;"></div>
+      <div class="field">
+        <label>Холилт (Scramble):</label>
+        <div id="solveModalScramble" style="font-family:'JetBrains Mono',monospace; font-size:0.85rem; background:var(--bg); padding:10px; border-radius:8px; word-break:break-word;"></div>
+      </div>
+      <div class="field-row">
+        <button id="modalP2Btn" style="flex:1;">+2</button>
+        <button id="modalDnfBtn" style="flex:1;">DNF</button>
+        <button id="modalDelBtn" style="flex:1; color:var(--holding);">Устгах</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Cloud Sync & Бүртгэл</h3>
+        <button class="close-modal" data-target="authModal">✕</button>
+      </div>
+
+      <div id="authLocalNotice" style="display:none; font-size:0.82rem; background:var(--accent-soft); color:var(--accent); padding:10px; border-radius:10px; line-height:1.45;">
+        Одоогоор <strong>Local Mode</strong> идэвхтэй байна. Хэрэв Cloud Sync ашиглах бол кодын <code>FIREBASE_CONFIG</code> хэсэгт түлхүүрээ оруулна уу. Тэр болтол таны бүх амжилт төхөөрөмж дээр найдвартай хадгалагдана.
+      </div>
+
+      <div id="authLoggedOutView" class="field" style="gap:10px;">
+        <button id="googleSignInBtn" class="btn-accent" style="padding:11px;">Google хаягаар 1 товшилтоор нэвтрэх</button>
+        <div class="divider"></div>
+        <input id="authEmail" type="email" placeholder="Имэйл хаяг" />
+        <input id="authPass" type="password" placeholder="Нууц үг (6+ тэмдэгт)" />
+        <div class="field-row">
+          <button id="emailLoginBtn" style="flex:1;">Нэвтрэх</button>
+          <button id="emailSignupBtn" style="flex:1;">Бүртгүүлэх</button>
+        </div>
+      </div>
+
+      <div id="authLoggedInView" style="display:none; flex-direction:column; gap:12px;">
+        <div style="font-size:0.9rem;">Нэвтэрсэн: <strong id="userEmailDisplay"></strong></div>
+        <button id="forceSyncBtn" class="btn-accent">Одоо Cloud руу синхрон хийх</button>
+        <button id="logoutBtn" style="color:var(--holding);">Гарах</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    /* =====================================================================
+       🔥 FIREBASE CONFIG — Өөрийн түлхүүрийг энд хуулж тавина уу!
+       Түлхүүрээ тавиагүй үед апп LocalStorage горимоор алдаагүй ажиллана.
+       ===================================================================== */
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    /* ================= STATE & STORAGE ================= */
+    const STORAGE_KEY = "cubetmr_v1_data";
+
+    const defaultState = {
+      settings: {
+        theme: "dark",
+        inspection: true,
+        inspectionSec: 15,
+        holdDelay: 300,
+        decimals: 2,
+        sound: true
+      },
+      activeSessionId: "default-333",
+      sessions: {
+        "default-333": {
+          id: "default-333",
+          name: "Үндсэн 3x3",
+          puzzle: "333",
+          solves: []
+        }
+      }
+    };
+
+    let state = loadLocalState();
+    let currentScramble = "";
+    let selectedSolveId = null;
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          settings: { ...defaultState.settings, ...(parsed.settings || {}) },
+          activeSessionId: parsed.activeSessionId || "default-333",
+          sessions: parsed.sessions && Object.keys(parsed.sessions).length
+            ? parsed.sessions
+            : structuredClone(defaultState.sessions)
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveLocalState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getActiveSession() {
+      if (!state.sessions[state.activeSessionId]) {
+        const firstId = Object.keys(state.sessions)[0];
+        state.activeSessionId = firstId;
+      }
+      return state.sessions[state.activeSessionId];
+    }
+
+    /* ================= WCA SCRAMBLE GENERATORS ================= */
+    const randInt = (n) => Math.floor(Math.random() * n);
+    const pick = (arr) => arr[randInt(arr.length)];
+
+    // Давхардал болон нэг тэнхлэгийн илүү үйлдлээс сэргийлсэн NxN үүсгэгч
+    function genNxN(facesWithAxis, length, mods = ["", "'", "2"]) {
+      const out = [];
+      let lastAxis = -1;
+      let usedOnAxis = new Set();
+
+      while (out.length < length) {
+        const item = pick(facesWithAxis);
+        if (item.axis === lastAxis) {
+          if (usedOnAxis.has(item.face)) continue;
+        } else {
+          lastAxis = item.axis;
+          usedOnAxis = new Set();
+        }
+        usedOnAxis.add(item.face);
+        out.push(item.face + pick(mods));
+      }
+      return out.join(" ");
+    }
+
+    const FACES_222 = [
+      { face: "U", axis: 0 }, { face: "R", axis: 1 }, { face: "F", axis: 2 }
+    ];
+    const FACES_333 = [
+      { face: "U", axis: 0 }, { face: "D", axis: 0 },
+      { face: "L", axis: 1 }, { face: "R", axis: 1 },
+      { face: "F", axis: 2 }, { face: "B", axis: 2 }
+    ];
+    const FACES_444 = [
+      ...FACES_333,
+      { face: "Uw", axis: 0 }, { face: "Rw", axis: 1 }, { face: "Fw", axis: 2 }
+    ];
+    const FACES_555 = [
+      ...FACES_444,
+      { face: "Dw", axis: 0 }, { face: "Lw", axis: 1 }, { face: "Bw", axis: 2 }
+    ];
+    const FACES_666 = [
+      ...FACES_555,
+      { face: "3Uw", axis: 0 }, { face: "3Rw", axis: 1 }, { face: "3Fw", axis: 2 }
+    ];
+    const FACES_777 = [
+      ...FACES_666,
+      { face: "3Dw", axis: 0 }, { face: "3Lw", axis: 1 }, { face: "3Bw", axis: 2 }
+    ];
+
+    function gen3BLD() {
+      const base = genNxN(FACES_333, 20);
+      const orient = [];
+      if (Math.random() < 0.75) orient.push(pick(["Rw", "Rw'", "Rw2", "Fw", "Fw'"]));
+      if (Math.random() < 0.75) orient.push(pick(["Uw", "Uw'", "Uw2"]));
+      return orient.length ? `${base} ${orient.join(" ")}` : base;
+    }
+
+    function genPyraminx() {
+      const faces = ["U", "L", "R", "B"];
+      const tips = ["u", "l", "r", "b"];
+      const out = [];
+      let last = "";
+      for (let i = 0; i < 11; i++) {
+        let f;
+        do { f = pick(faces); } while (f === last);
+        last = f;
+        out.push(f + pick(["", "'"]));
+      }
+      tips.forEach((t) => {
+        const m = pick(["", "", "'", "skip"]);
+        if (m !== "skip") out.push(t + m);
+      });
+      return out.join(" ");
+    }
+
+    function genSkewb() {
+      const faces = ["U", "L", "R", "B"];
+      const out = [];
+      let last = "";
+      for (let i = 0; i < 10; i++) {
+        let f;
+        do { f = pick(faces); } while (f === last);
+        last = f;
+        out.push(f + pick(["", "'"]));
+      }
+      return out.join(" ");
+    }
+
+    function genMegaminx() {
+      const lines = [];
+      for (let row = 0; row < 7; row++) {
+        const moves = [];
+        for (let i = 0; i < 10; i++) {
+          const face = i % 2 === 0 ? "R" : "D";
+          moves.push(face + (Math.random() < 0.5 ? "++" : "--"));
+        }
+        moves.push(Math.random() < 0.5 ? "U" : "U'");
+        lines.push(moves.join(" "));
+      }
+      return lines.join(" ");
+    }
+
+    // Бодит 12-нэгжийн геометр шалгалттай Square-1 үүсгэгч
+    function genSquare1() {
+      let top = [1,0,1,1,0,1,1,0,1,1,0,1];
+      let bot = [1,0,1,1,0,1,1,0,1,1,0,1];
+
+      const rot = (arr, d) => {
+        const res = new Array(12);
+        for (let i = 0; i < 12; i++) {
+          res[i] = arr[((i - d) % 12 + 12) % 12];
+        }
+        return res;
+      };
+      const canSlice = (t, b) => t[0] === 1 && t[6] === 1 && b[0] === 1 && b[6] === 1;
+      const doSlice = (t, b) => {
+        const nt = [...t], nb = [...b];
+        for (let k = 7; k <= 11; k++) {
+          nt[k] = b[18 - k];
+          nb[k] = t[18 - k];
+        }
+        return [nt, nb];
+      };
+
+      const moves = [];
+      for (let step = 0; step < 13; step++) {
+        const validPairs = [];
+        for (let dt = -5; dt <= 6; dt++) {
+          const rt = rot(top, dt);
+          if (rt[0] !== 1 || rt[6] !== 1) continue;
+          for (let db = -5; db <= 6; db++) {
+            if (dt === 0 && db === 0) continue;
+            const rb = rot(bot, db);
+            if (rb[0] === 1 && rb[6] === 1) validPairs.push([dt, db, rt, rb]);
+          }
+        }
+        const [dt, db, rt, rb] = pick(validPairs);
+        moves.push(`(${dt},${db})`);
+        if (step < 12 || Math.random() < 0.5) {
+          moves.push("/");
+          [top, bot] = doSlice(rt, rb);
+        } else {
+          top = rt;
+          bot = rb;
+        }
+      }
+      return moves.join(" ");
+    }
+
+    function genClock() {
+      const val = () => {
+        const n = randInt(12) - 5; // -5 .. +6
+        return n < 0 ? `${Math.abs(n)}-` : `${n}+`;
+      };
+      const front = ["UR", "DR", "DL", "UL", "U", "R", "D", "L", "ALL"].map((p) => p + val());
+      const back = ["U", "R", "D", "L", "ALL"].map((p) => p + val());
+      return `${front.join(" ")} y2 ${back.join(" ")}`;
+    }
+
+    function generateScramble(puzzle) {
+      switch (puzzle) {
+        case "222": return genNxN(FACES_222, 10);
+        case "333":
+        case "333oh": return genNxN(FACES_333, 20);
+        case "333bld": return gen3BLD();
+        case "444": return genNxN(FACES_444, 42);
+        case "555": return genNxN(FACES_555, 60);
+        case "666": return genNxN(FACES_666, 80);
+        case "777": return genNxN(FACES_777, 100);
+        case "pyram": return genPyraminx();
+        case "minx": return genMegaminx();
+        case "skewb": return genSkewb();
+        case "sq1": return genSquare1();
+        case "clock": return genClock();
+        default: return genNxN(FACES_333, 20);
+      }
+    }
+
+    /* ================= STATS & WCA AVERAGES ================= */
+    function getEffectiveTime(solve) {
+      if (solve.penalty === "DNF") return Infinity;
+      if (solve.penalty === "+2") return solve.rawTime + 2000;
+      return solve.rawTime;
+    }
+
+    function formatTime(ms, decimals = state.settings.decimals) {
+      if (ms === Infinity) return "DNF";
+      if (ms === null || ms === undefined || Number.isNaN(ms)) return "-";
+      const factor = decimals === 3 ? 1 : 10;
+      const rounded = Math.floor(ms / factor) * factor;
+      const totalSeconds = Math.floor(rounded / 1000);
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      const frac = Math.floor((rounded % 1000) / factor)
+        .toString()
+        .padStart(decimals, "0");
+
+      if (mins > 0) {
+        return `${mins}:${secs.toString().padStart(2, "0")}.${frac}`;
+      }
+      return `${secs}.${frac}`;
+    }
+
+    function calcAoN(solves, n) {
+      if (solves.length < n) return null;
+      const slice = solves.slice(-n).map(getEffectiveTime).sort((a, b) => a - b);
+      const trim = Math.ceil(n * 0.05); // Ao5->1, Ao12->1, Ao50->3, Ao100->5
+      const middle = slice.slice(trim, n - trim);
+      if (middle[middle.length - 1] === Infinity) return Infinity;
+      return middle.reduce((acc, v) => acc + v, 0) / middle.length;
+    }
+
+    function calcBestAoN(solves, n) {
+      if (solves.length < n) return null;
+      let best = Infinity;
+      for (let i = n; i <= solves.length; i++) {
+        const val = calcAoN(solves.slice(0, i), n);
+        if (val !== null && val < best) best = val;
+      }
+      return best;
+    }
+
+    /* ================= AUDIO ENGINE (INSPECTION ALERTS) ================= */
+    let audioCtx = null;
+    function unlockAudio() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function beep(freq = 720, duration = 110, count = 1) {
+      if (!state.settings.sound || !audioCtx) return;
+      for (let i = 0; i < count; i++) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const start = audioCtx.currentTime + i * (duration / 1000 + 0.07);
+        gain.gain.setValueAtTime(0.14, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration / 1000);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + duration / 1000);
+      }
+    }
+
+    /* ================= TIMER STATE MACHINE ================= */
+    // IDLE | INSPECTING | HOLDING | READY | RUNNING
+    let timerState = "IDLE";
+    let holdTimerId = null;
+    let holdOriginState = "IDLE";
+    let inspectIntervalId = null;
+    let inspectStart = 0;
+    let inspectAlert8 = false;
+    let inspectAlert12 = false;
+    let inspectPenalty = "OK";
+    let runStart = 0;
+    let rafId = null;
+    let lastStopTimestamp = 0;
+
+    const timerZone = document.getElementById("timerZone");
+    const timerDisplay = document.getElementById("timerDisplay");
+    const timerStatus = document.getElementById("timerStatus");
+    const quickPenalties = document.getElementById("quickPenalties");
+
+    function setZoneClass(cls) {
+      timerZone.classList.remove("state-holding", "state-ready", "state-running", "state-inspecting");
+      if (cls) timerZone.classList.add(cls);
+    }
+
+    function startInspection() {
+      timerState = "INSPECTING";
+      inspectStart = performance.now();
+      inspectAlert8 = false;
+      inspectAlert12 = false;
+      inspectPenalty = "OK";
+      setZoneClass("state-inspecting");
+      quickPenalties.style.display = "none";
+      timerStatus.textContent = "Хянаж байна — Эхлэхдээ дарж барина уу (Esc = цуцлах)";
+
+      clearInterval(inspectIntervalId);
+      updateInspectionTick();
+      inspectIntervalId = setInterval(updateInspectionTick, 50);
+    }
+
+    function updateInspectionTick() {
+      if (timerState !== "INSPECTING" && !(timerState === "HOLDING" || timerState === "READY")) return;
+      if (timerState === "RUNNING") return;
+
+      const elapsedSec = (performance.now() - inspectStart) / 1000;
+      const limit = Number(state.settings.inspectionSec) || 15;
+
+      if (elapsedSec >= 8 && !inspectAlert8) {
+        inspectAlert8 = true;
+        beep(660, 100, 1);
+      }
+      if (elapsedSec >= 12 && !inspectAlert12) {
+        inspectAlert12 = true;
+        beep(880, 110, 2);
+      }
+
+      if (elapsedSec < limit) {
+        inspectPenalty = "OK";
+        timerDisplay.textContent = Math.ceil(limit - elapsedSec).toString();
+      } else if (elapsedSec < limit + 2) {
+        inspectPenalty = "+2";
+        timerDisplay.textContent = "+2";
+      } else {
+        inspectPenalty = "DNF";
+        timerDisplay.textContent = "DNF";
+        clearInterval(inspectIntervalId);
+        // 17с хэтэрсэн тул автоматаар DNF болгож бүртгэнэ
+        if (timerState === "INSPECTING") {
+          recordSolve(0, "DNF");
+          cancelToIdle();
+          showToast("17 секунд хэтэрлээ — DNF");
+        }
+      }
+    }
+
+    function beginHold() {
+      if (performance.now() - lastStopTimestamp < 380) return;
+      unlockAudio();
+
+      if (timerState !== "IDLE" && timerState !== "INSPECTING") return;
+      holdOriginState = timerState;
+      timerState = "HOLDING";
+      setZoneClass("state-holding");
+      quickPenalties.style.display = "none";
+
+      const delay = Number(state.settings.holdDelay) || 0;
+      clearTimeout(holdTimerId);
+      if (delay === 0) {
+        becomeReady();
+      } else {
+        holdTimerId = setTimeout(becomeReady, delay);
+      }
+    }
+
+    function becomeReady() {
+      if (timerState !== "HOLDING") return;
+      timerState = "READY";
+      setZoneClass("state-ready");
+      if (navigator.vibrate) navigator.vibrate(15);
+      if (holdOriginState === "IDLE") {
+        timerDisplay.textContent = formatTime(0);
+      }
+      timerStatus.textContent = "БЭЛЭН — Тавихад эхэлнэ!";
+    }
+
+    function releaseHold() {
+      clearTimeout(holdTimerId);
+      if (timerState === "READY") {
+        startRunning();
+      } else if (timerState === "HOLDING") {
+        if (holdOriginState === "IDLE" && state.settings.inspection) {
+          startInspection();
+        } else if (holdOriginState === "INSPECTING") {
+          timerState = "INSPECTING";
+          setZoneClass("state-inspecting");
+        } else {
+          timerState = "IDLE";
+          setZoneClass(null);
+        }
+      }
+    }
+
+    function startRunning() {
+      clearInterval(inspectIntervalId);
+      if (!state.settings.inspection) inspectPenalty = "OK";
+      if (inspectPenalty === "DNF") {
+        recordSolve(0, "DNF");
+        cancelToIdle();
+        return;
+      }
+
+      timerState = "RUNNING";
+      runStart = performance.now();
+      document.body.classList.add("focus-mode");
+      setZoneClass("state-running");
+      timerStatus.textContent = "";
+
+      const tick = () => {
+        if (timerState !== "RUNNING") return;
+        const elapsed = performance.now() - runStart;
+        timerDisplay.textContent = formatTime(elapsed);
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function stopRunning() {
+      if (timerState !== "RUNNING") return;
+      const rawMs = Math.max(10, Math.round(performance.now() - runStart));
+      cancelAnimationFrame(rafId);
+      lastStopTimestamp = performance.now();
+      timerState = "IDLE";
+      document.body.classList.remove("focus-mode");
+      setZoneClass(null);
+
+      const penalty = inspectPenalty === "+2" ? "+2" : "OK";
+      const solve = recordSolve(rawMs, penalty);
+      timerDisplay.textContent = penalty === "+2"
+        ? `${formatTime(rawMs + 2000)}+`
+        : formatTime(rawMs);
+      timerStatus.textContent = "Тойрог эсвэл Spacebar дарж барина уу";
+      refreshQuickPenalties(solve);
+      inspectPenalty = "OK";
+    }
+
+    function cancelToIdle() {
+      clearTimeout(holdTimerId);
+      clearInterval(inspectIntervalId);
+      cancelAnimationFrame(rafId);
+      timerState = "IDLE";
+      inspectPenalty = "OK";
+      document.body.classList.remove("focus-mode");
+      setZoneClass(null);
+      timerDisplay.textContent = formatTime(0);
+      timerStatus.textContent = "Тойрог эсвэл Spacebar дарж барина уу";
+    }
+
+    /* ================= SOLVE CRUD & RENDER ================= */
+    function recordSolve(rawTime, penalty = "OK") {
+      const session = getActiveSession();
+      const solve = {
+        id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        rawTime,
+        penalty,
+        scramble: currentScramble,
+        puzzle: session.puzzle,
+        timestamp: Date.now()
+      };
+      session.solves.push(solve);
+      saveLocalState();
+      syncSessionToCloud(session);
+      loadNextScramble();
+      renderAll();
+      return solve;
+    }
+
+    function togglePenalty(solveId, type) {
+      const session = getActiveSession();
+      const solve = session.solves.find((s) => s.id === solveId);
+      if (!solve) return;
+      solve.penalty = solve.penalty === type ? "OK" : type;
+      saveLocalState();
+      syncSessionToCloud(session);
+      renderAll();
+      if (solveId === session.solves[session.solves.length - 1]?.id) {
+        const eff = getEffectiveTime(solve);
+        timerDisplay.textContent = solve.penalty === "+2"
+          ? `${formatTime(eff)}+`
+          : formatTime(eff);
+        refreshQuickPenalties(solve);
+      }
+    }
+
+    function deleteSolve(solveId) {
+      const session = getActiveSession();
+      session.solves = session.solves.filter((s) => s.id !== solveId);
+      saveLocalState();
+      syncSessionToCloud(session);
+      quickPenalties.style.display = "none";
+      renderAll();
+    }
+
+    function refreshQuickPenalties(solve) {
+      if (!solve) {
+        quickPenalties.style.display = "none";
+        return;
+      }
+      quickPenalties.style.display = "flex";
+      document.getElementById("quickP2Btn").classList.toggle("active", solve.penalty === "+2");
+      document.getElementById("quickDnfBtn").classList.toggle("active", solve.penalty === "DNF");
+      quickPenalties.dataset.solveId = solve.id;
+    }
+
+    function loadNextScramble() {
+      const session = getActiveSession();
+      currentScramble = generateScramble(session.puzzle);
+      document.getElementById("scrambleDisplay").textContent = currentScramble;
+    }
+
+    function renderStatsAndHistory() {
+      const session = getActiveSession();
+      const solves = session.solves;
+
+      // Best & Mean
+      const validTimes = solves.map(getEffectiveTime).filter((t) => t !== Infinity);
+      const bestSingle = validTimes.length ? Math.min(...validTimes) : null;
+      const mean = validTimes.length
+        ? validTimes.reduce((a, b) => a + b, 0) / validTimes.length
+        : null;
+
+      document.getElementById("statBest").textContent = formatTime(bestSingle);
+      document.getElementById("statCount").textContent = `${solves.length} solves`;
+      document.getElementById("statMean").textContent = formatTime(mean);
+
+      const ao5 = calcAoN(solves, 5);
+      const ao12 = calcAoN(solves, 12);
+      const ao50 = calcAoN(solves, 50);
+      const ao100 = calcAoN(solves, 100);
+
+      document.getElementById("statAo5").textContent = formatTime(ao5);
+      document.getElementById("statAo12").textContent = formatTime(ao12);
+      document.getElementById("statAo50").textContent = formatTime(ao50);
+      document.getElementById("statAo100").textContent = formatTime(ao100);
+
+      document.getElementById("statBestAo5").textContent = `Best: ${formatTime(calcBestAoN(solves, 5))}`;
+      document.getElementById("statBestAo12").textContent = `Best: ${formatTime(calcBestAoN(solves, 12))}`;
+      document.getElementById("statBestAo50").textContent = `Best: ${formatTime(calcBestAoN(solves, 50))}`;
+      document.getElementById("statBestAo100").textContent = `Best: ${formatTime(calcBestAoN(solves, 100))}`;
+
+      // Mobile summary
+      document.getElementById("mobBest").textContent = formatTime(bestSingle);
+      document.getElementById("mobAo5").textContent = formatTime(ao5);
+      document.getElementById("mobAo12").textContent = formatTime(ao12);
+      document.getElementById("mobCount").textContent = solves.length;
+
+      // History list (Шинэ нь дээрээ)
+      const listEl = document.getElementById("historyList");
+      listEl.innerHTML = "";
+      if (solves.length === 0) {
+        listEl.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-muted); font-size:0.82rem;">Анхны эвлүүлэлтээ эхлүүлээрэй!</div>`;
+        return;
+      }
+
+      for (let i = solves.length - 1; i >= 0; i--) {
+        const s = solves[i];
+        const row = document.createElement("div");
+        row.className = "solve-row";
+        const eff = getEffectiveTime(s);
+        const timeStr = s.penalty === "+2" ? `${formatTime(eff)}+` : formatTime(eff);
+        const badge = s.penalty === "+2"
+          ? `<span class="badge-mini badge-p2">+2</span>`
+          : s.penalty === "DNF"
+            ? `<span class="badge-mini badge-dnf">DNF</span>`
+            : "";
+
+        row.innerHTML = `
+          <span class="solve-idx">#${i + 1}</span>
+          <span class="solve-time">${timeStr}</span>
+          <span class="solve-badges">${badge}</span>
+        `;
+        row.addEventListener("click", () => openSolveModal(s, i + 1));
+        listEl.appendChild(row);
+      }
+    }
+
+    function renderSelectors() {
+      const session = getActiveSession();
+      document.getElementById("puzzleSelect").value = session.puzzle;
+
+      const sel = document.getElementById("sessionSelect");
+      sel.innerHTML = "";
+      Object.values(state.sessions).forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `${s.name} (${s.solves.length})`;
+        if (s.id === session.id) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function applySettingsUI() {
+      document.documentElement.setAttribute("data-theme", state.settings.theme);
+      document.getElementById("themeSelect").value = state.settings.theme;
+      document.getElementById("inspectionToggle").checked = state.settings.inspection;
+      document.getElementById("inspectionSec").value = state.settings.inspectionSec;
+      document.getElementById("holdDelay").value = state.settings.holdDelay;
+      document.getElementById("decimalSelect").value = String(state.settings.decimals);
+      document.getElementById("soundToggle").checked = state.settings.sound;
+    }
+
+    function renderAll() {
+      applySettingsUI();
+      renderSelectors();
+      renderStatsAndHistory();
+    }
+
+    /* ================= INPUT EVENT BINDINGS ================= */
+    function isModalOpen() {
+      return document.querySelector(".modal-backdrop.open") !== null;
+    }
+
+    // Touch / Click Zone Pointer Events
+    timerZone.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (timerState === "RUNNING") return; // window pointerdown зогсооно
+      e.preventDefault();
+      timerZone.setPointerCapture(e.pointerId);
+      beginHold();
+    });
+
+    timerZone.addEventListener("pointerup", (e) => {
+      if (timerState === "HOLDING" || timerState === "READY") {
+        e.preventDefault();
+        releaseHold();
+      }
+    });
+
+    timerZone.addEventListener("pointercancel", () => {
+      if (timerState === "HOLDING" || timerState === "READY") releaseHold();
+    });
+
+    // Гүйж байх үед дэлгэцийн хаана ч хүрэхэд зогсооно
+    window.addEventListener("pointerdown", (e) => {
+      if (timerState === "RUNNING") {
+        e.preventDefault();
+        stopRunning();
+      }
+    }, { capture: true });
+
+    // Keyboard Controls (Spacebar + Any key stop + Esc cancel)
+    window.addEventListener("keydown", (e) => {
+      if (timerState === "RUNNING") {
+        e.preventDefault();
+        stopRunning();
+        return;
+      }
+      if (isModalOpen()) return;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+
+      if (e.code === "Escape" && (timerState === "INSPECTING" || timerState === "HOLDING" || timerState === "READY")) {
+        e.preventDefault();
+        cancelToIdle();
+        return;
+      }
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (!e.repeat) beginHold();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "Space" && (timerState === "HOLDING" || timerState === "READY")) {
+        e.preventDefault();
+        releaseHold();
+      }
+    });
+
+    /* ================= UI & MODAL HANDLERS ================= */
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    document.querySelectorAll(".close-modal").forEach((btn) => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.target));
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+      bd.addEventListener("click", (e) => {
+        if (e.target === bd) bd.classList.remove("open");
+      });
+    });
+
+    document.getElementById("settingsBtn").addEventListener("click", () => openModal("settingsModal"));
+    document.getElementById("authBtn").addEventListener("click", () => openModal("authModal"));
+
+    document.getElementById("puzzleSelect").addEventListener("change", (e) => {
+      const session = getActiveSession();
+      session.puzzle = e.target.value;
+      saveLocalState();
+      syncSessionToCloud(session);
+      loadNextScramble();
+    });
+
+    document.getElementById("sessionSelect").addEventListener("change", (e) => {
+      state.activeSessionId = e.target.value;
+      saveLocalState();
+      quickPenalties.style.display = "none";
+      timerDisplay.textContent = formatTime(0);
+      loadNextScramble();
+      renderAll();
+    });
+
+    document.getElementById("newSessionBtn").addEventListener("click", () => {
+      const name = prompt("Шинэ Session-ий нэр:", `Session ${Object.keys(state.sessions).length + 1}`);
+      if (!name || !name.trim()) return;
+      const id = `sess-${Date.now()}`;
+      const currentPuzzle = getActiveSession().puzzle;
+      state.sessions[id] = { id, name: name.trim(), puzzle: currentPuzzle, solves: [] };
+      state.activeSessionId = id;
+      saveLocalState();
+      syncSessionToCloud(state.sessions[id]);
+      loadNextScramble();
+      renderAll();
+      showToast("Шинэ Session үүслээ");
+    });
+
+    document.getElementById("renameSessionBtn").addEventListener("click", () => {
+      const session = getActiveSession();
+      const name = prompt("Session-ий шинэ нэр:", session.name);
+      if (!name || !name.trim()) return;
+      session.name = name.trim();
+      saveLocalState();
+      syncSessionToCloud(session);
+      renderAll();
+    });
+
+    document.getElementById("deleteSessionBtn").addEventListener("click", () => {
+      const keys = Object.keys(state.sessions);
+      if (keys.length <= 1) {
+        showToast("Дор хаяж 1 Session үлдэх ёстой!");
+        return;
+      }
+      const session = getActiveSession();
+      if (!confirm(`"${session.name}" session-ийг устгах уу?`)) return;
+      const delId = session.id;
+      delete state.sessions[delId];
+      state.activeSessionId = Object.keys(state.sessions)[0];
+      saveLocalState();
+      deleteSessionFromCloud(delId);
+      closeModal("settingsModal");
+      loadNextScramble();
+      renderAll();
+    });
+
+    document.getElementById("clearSessionBtn").addEventListener("click", () => {
+      const session = getActiveSession();
+      if (!session.solves.length) return;
+      if (!confirm(`"${session.name}" доторх ${session.solves.length} эвлүүлэлтийг устгах уу?`)) return;
+      session.solves = [];
+      saveLocalState();
+      syncSessionToCloud(session);
+      quickPenalties.style.display = "none";
+      timerDisplay.textContent = formatTime(0);
+      renderAll();
+    });
+
+    // Settings bindings
+    document.getElementById("themeSelect").addEventListener("change", (e) => {
+      state.settings.theme = e.target.value;
+      saveLocalState();
+      applySettingsUI();
+    });
+    document.getElementById("inspectionToggle").addEventListener("change", (e) => {
+      state.settings.inspection = e.target.checked;
+      saveLocalState();
+    });
+    document.getElementById("inspectionSec").addEventListener("change", (e) => {
+      state.settings.inspectionSec = Math.min(60, Math.max(5, Number(e.target.value) || 15));
+      saveLocalState();
+    });
+    document.getElementById("holdDelay").addEventListener("change", (e) => {
+      state.settings.holdDelay = Math.min(1000, Math.max(0, Number(e.target.value) || 0));
+      saveLocalState();
+    });
+    document.getElementById("decimalSelect").addEventListener("change", (e) => {
+      state.settings.decimals = Number(e.target.value);
+      saveLocalState();
+      renderAll();
+      if (timerState === "IDLE") timerDisplay.textContent = formatTime(0);
+    });
+    document.getElementById("soundToggle").addEventListener("change", (e) => {
+      state.settings.sound = e.target.checked;
+      saveLocalState();
+    });
+
+    // Quick penalties & Scramble buttons
+    document.getElementById("quickP2Btn").addEventListener("click", () => togglePenalty(quickPenalties.dataset.solveId, "+2"));
+    document.getElementById("quickDnfBtn").addEventListener("click", () => togglePenalty(quickPenalties.dataset.solveId, "DNF"));
+    document.getElementById("quickDelBtn").addEventListener("click", () => deleteSolve(quickPenalties.dataset.solveId));
+
+    document.getElementById("nextScrambleBtn").addEventListener("click", loadNextScramble);
+    document.getElementById("copyScrambleBtn").addEventListener("click", () => {
+      navigator.clipboard?.writeText(currentScramble);
+      showToast("Холилт хуулагдлаа");
+    });
+
+    // Solve detail modal
+    function openSolveModal(solve, num) {
+      selectedSolveId = solve.id;
+      document.getElementById("solveModalTitle").textContent = `Эвлүүлэлт #${num} (${solve.puzzle})`;
+      const eff = getEffectiveTime(solve);
+      document.getElementById("solveModalTime").textContent = solve.penalty === "+2" ? `${formatTime(eff)}+` : formatTime(eff);
+      document.getElementById("solveModalScramble").textContent = solve.scramble;
+      openModal("solveModal");
+    }
+
+    document.getElementById("modalP2Btn").addEventListener("click", () => {
+      togglePenalty(selectedSolveId, "+2");
+      closeModal("solveModal");
+    });
+    document.getElementById("modalDnfBtn").addEventListener("click", () => {
+      togglePenalty(selectedSolveId, "DNF");
+      closeModal("solveModal");
+    });
+    document.getElementById("modalDelBtn").addEventListener("click", () => {
+      deleteSolve(selectedSolveId);
+      closeModal("solveModal");
+    });
+
+    // Mobile sidebar drawer
+    const sidebar = document.getElementById("sidebarPanel");
+    const mobileCloseBar = document.getElementById("mobileCloseBar");
+    document.getElementById("openMobileStatsBtn").addEventListener("click", () => {
+      sidebar.classList.add("mobile-open");
+      mobileCloseBar.style.display = "flex";
+    });
+    document.getElementById("closeMobileSidebarBtn").addEventListener("click", () => {
+      sidebar.classList.remove("mobile-open");
+      mobileCloseBar.style.display = "none";
+    });
+
+    /* ================= FIREBASE CLOUD SYNC ================= */
+    let fbAuth = null;
+    let fbDb = null;
+    let fbModules = null;
+    let currentUser = null;
+
+    const isFirebaseConfigured = FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY";
+
+    async function initFirebase() {
+      if (!isFirebaseConfigured) {
+        document.getElementById("authLocalNotice").style.display = "block";
+        document.getElementById("authLabel").textContent = "Local Mode";
+        return;
+      }
+
+      try {
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js")
+        ]);
+
+        const app = appMod.initializeApp(FIREBASE_CONFIG);
+        fbAuth = authMod.getAuth(app);
+        fbDb = fsMod.getFirestore(app);
+        fbModules = { authMod, fsMod };
+
+        authMod.onAuthStateChanged(fbAuth, async (user) => {
+          currentUser = user;
+          updateAuthUI();
+          if (user) {
+            await pullAndMergeCloudSessions();
+          }
+        });
+      } catch (err) {
+        console.warn("Firebase эхлүүлэхэд алдаа гарлаа:", err);
+        showToast("Cloud холболт түр саатлаа (Local горим)");
+      }
+    }
+
+    function updateAuthUI() {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("authLabel");
+      const loggedOut = document.getElementById("authLoggedOutView");
+      const loggedIn = document.getElementById("authLoggedInView");
+
+      if (currentUser) {
+        dot.classList.add("online");
+        label.textContent = currentUser.displayName || currentUser.email.split("@")[0];
+        document.getElementById("userEmailDisplay").textContent = currentUser.email;
+        loggedOut.style.display = "none";
+        loggedIn.style.display = "flex";
+      } else {
+        dot.classList.remove("online");
+        label.textContent = isFirebaseConfigured ? "Нэвтрэх" : "Local Mode";
+        loggedOut.style.display = "flex";
+        loggedIn.style.display = "none";
+      }
+    }
+
+    async function syncSessionToCloud(session) {
+      if (!currentUser || !fbDb || !fbModules) return;
+      try {
+        const { doc, setDoc } = fbModules.fsMod;
+        await setDoc(doc(fbDb, "users", currentUser.uid, "sessions", session.id), session);
+      } catch (e) {
+        console.error("Cloud sync алдаа:", e);
+      }
+    }
+
+    async function deleteSessionFromCloud(sessionId) {
+      if (!currentUser || !fbDb || !fbModules) return;
+      try {
+        const { doc, deleteDoc } = fbModules.fsMod;
+        await deleteDoc(doc(fbDb, "users", currentUser.uid, "sessions", sessionId));
+      } catch (e) {
+        console.error("Cloud delete алдаа:", e);
+      }
+    }
+
+    async function pullAndMergeCloudSessions() {
+      if (!currentUser || !fbDb || !fbModules) return;
+      const { collection, getDocs } = fbModules.fsMod;
+      const snap = await getDocs(collection(fbDb, "users", currentUser.uid, "sessions"));
+
+      const cloudSessions = {};
+      snap.forEach((d) => { cloudSessions[d.id] = d.data(); });
+
+      // Локал болон Cloud өгөгдлийг давхцалгүй нэгтгэнэ (merge by solve.id)
+      for (const [id, localSess] of Object.entries(state.sessions)) {
+        if (!cloudSessions[id]) {
+          if (localSess.solves.length > 0 || Object.keys(cloudSessions).length === 0) {
+            cloudSessions[id] = localSess;
+            await syncSessionToCloud(localSess);
+          }
+        } else {
+          const seen = new Set(cloudSessions[id].solves.map((s) => s.id));
+          let added = false;
+          localSess.solves.forEach((s) => {
+            if (!seen.has(s.id)) {
+              cloudSessions[id].solves.push(s);
+              added = true;
+            }
+          });
+          if (added) {
+            cloudSessions[id].solves.sort((a, b) => a.timestamp - b.timestamp);
+            await syncSessionToCloud(cloudSessions[id]);
+          }
+        }
+      }
+
+      if (Object.keys(cloudSessions).length > 0) {
+        state.sessions = cloudSessions;
+        saveLocalState();
+        renderAll();
+        showToast("Cloud-аас амжилттай татлаа");
+      }
+    }
+
+    document.getElementById("googleSignInBtn").addEventListener("click", async () => {
+      if (!fbAuth || !fbModules) return showToast("Firebase түлхүүрээ эхлээд тохируулна уу");
+      try {
+        const provider = new fbModules.authMod.GoogleAuthProvider();
+        await fbModules.authMod.signInWithPopup(fbAuth, provider);
+        closeModal("authModal");
+      } catch (e) { showToast(e.message); }
+    });
+
+    document.getElementById("emailLoginBtn").addEventListener("click", async () => {
+      if (!fbAuth || !fbModules) return showToast("Firebase түлхүүрээ эхлээд тохируулна уу");
+      const email = document.getElementById("authEmail").value.trim();
+      const pass = document.getElementById("authPass").value;
+      try {
+        await fbModules.authMod.signInWithEmailAndPassword(fbAuth, email, pass);
+        closeModal("authModal");
+      } catch (e) { showToast("Имэйл эсвэл нууц үг буруу байна"); }
+    });
+
+    document.getElementById("emailSignupBtn").addEventListener("click", async () => {
+      if (!fbAuth || !fbModules) return showToast("Firebase түлхүүрээ эхлээд тохируулна уу");
+      const email = document.getElementById("authEmail").value.trim();
+      const pass = document.getElementById("authPass").value;
+      try {
+        await fbModules.authMod.createUserWithEmailAndPassword(fbAuth, email, pass);
+        closeModal("authModal");
+      } catch (e) { showToast(e.message); }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      if (fbAuth && fbModules) await fbModules.authMod.signOut(fbAuth);
+      closeModal("authModal");
+      showToast("Системээс гарлаа");
+    });
+
+    document.getElementById("forceSyncBtn").addEventListener("click", async () => {
+      for (const sess of Object.values(state.sessions)) {
+        await syncSessionToCloud(sess);
+      }
+      showToast("Бүх өгөгдөл Cloud руу хадгалагдлаа");
+    });
+
+    /* ================= INIT ================= */
+    loadNextScramble();
+    renderAll();
+    initFirebase();
+  </script>
+</body>
+</html>
